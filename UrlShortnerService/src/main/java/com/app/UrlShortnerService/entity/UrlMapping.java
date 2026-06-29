@@ -2,6 +2,7 @@ package com.app.UrlShortnerService.entity;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
@@ -17,5 +18,9 @@ public class UrlMapping {
     @Column(unique = true)
     private String shortCode;
 
+    private Long clickCount;
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 }
