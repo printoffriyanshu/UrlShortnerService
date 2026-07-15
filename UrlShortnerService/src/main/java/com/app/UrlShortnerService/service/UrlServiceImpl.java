@@ -11,8 +11,10 @@ import com.app.UrlShortnerService.util.Base62Encoder;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import java.net.URI;
+import java.time.Duration;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -21,6 +23,7 @@ public class UrlServiceImpl implements UrlService{
 
     private  final UrlRepository urlRepository;
     private final Base62Encoder base62Encoder;
+    private final RedisTemplate<String, Object> redisTemplate;
 
     @Override
     public UrlResponse createShortUrl(UrlRequest request) {
@@ -50,11 +53,34 @@ public class UrlServiceImpl implements UrlService{
     @Override
     @Transactional
     public String getOriginalUrl(String shortCode) {
-      UrlMapping urlMapping=urlRepository.findByShortCode(shortCode)
-              .orElseThrow(()->new UrlNotFoundException(
-                      "Short code not found"));
-      urlRepository.updateclickcount(urlMapping.getShortCode());
-      return urlMapping.getOriginalUrl();
+
+        String key = "url:" + shortCode;
+        String originalUrl = null;
+        try {
+            originalUrl = (String) redisTemplate.opsForValue()
+                            .get(key);
+        } catch (Exception ex) {
+            log.warn(
+                    "Redis unavailable. Falling back to DB.",
+                    ex);
+        }
+        if(originalUrl != null){
+            urlRepository.updateclickcount(shortCode);
+            return originalUrl;
+        }
+        UrlMapping urlMapping =
+                urlRepository.findByShortCode(shortCode)
+                        .orElseThrow(()->new UrlNotFoundException("Url Not Found"));
+
+        try{
+            redisTemplate.opsForValue().set(key, urlMapping.getOriginalUrl(), Duration.ofHours(1));
+        }catch(Exception ex){
+            log.warn(
+                    "Unable to populate Redis cache",
+                    ex);
+        }
+        urlRepository.updateclickcount(shortCode);
+        return urlMapping.getOriginalUrl();
     }
 
     @Override

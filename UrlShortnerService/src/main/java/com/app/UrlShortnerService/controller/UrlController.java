@@ -24,9 +24,9 @@ public class UrlController {
         this.urlService=urlService;
     }
 
-    @Operation(summary = "Create a Short URL")
+    @Operation(summary = "Creates a Base62 encoded short URL for the given original URL.")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "URL shortened successfully"),
+            @ApiResponse(responseCode = "201", description = "URL shortened successfully"),
             @ApiResponse(responseCode = "404", description = "URL not found"),
             @ApiResponse(responseCode = "500", description = "Internal Server Error")
     })
@@ -60,7 +60,7 @@ public class UrlController {
     @GetMapping("/v1/analytics/{shortCode}")
     ResponseEntity<AnalyticalResponse> getAnalytics(@PathVariable String shortCode){
               AnalyticalResponse response= urlService.getAnalyticDetail(shortCode);
-              return ResponseEntity.status(HttpStatus.FOUND)
+              return ResponseEntity.status(HttpStatus.OK)
                       .body(response);
     }
 
